@@ -1,0 +1,851 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>반향음 3폰 녹음</title>
+<style>
+  :root{
+    --ground:#F5F6F3; --surface:#FFFFFF; --surface-2:#EEF2EE; --ink:#1A2420; --muted:#54625B; --faint:#8A938C; --hairline:#DCE2DC;
+    --green:#1C6B4A; --green-deep:#134A31; --green-soft:#E4EFE8; --amber:#8A6A1E; --amber-soft:#F6EFDD; --red:#B5432C; --red-soft:#F7E3DE;
+    --shadow:0 1px 2px rgba(20,50,35,.05),0 6px 20px rgba(20,50,35,.06);
+  }
+  @media (prefers-color-scheme:dark){:root{
+    --ground:#0E1512; --surface:#151E19; --surface-2:#1B271F; --ink:#E7EDE8; --muted:#9EAAA2; --faint:#6C776F; --hairline:#28332C;
+    --green:#3FB980; --green-deep:#63C899; --green-soft:#14301F; --amber:#E0B457; --amber-soft:#2F2711; --red:#E0725A; --red-soft:#3A1E18;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35);
+  }}
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--ground);color:var(--ink);font-family:"Apple SD Gothic Neo",system-ui,"Segoe UI",sans-serif;line-height:1.55;letter-spacing:-.01em;-webkit-font-smoothing:antialiased;word-break:keep-all;padding:env(safe-area-inset-top) 0 3rem}
+  .wrap{max-width:34rem;margin:0 auto;padding:0 1rem}
+  header{padding:1.2rem 0 .4rem;border-top:4px solid var(--green)}
+  header .k{font-size:.74rem;color:var(--green);font-weight:700;margin:.6rem 0 .1rem}
+  h1{font-size:1.35rem;margin:0 0 .2rem;font-weight:800}
+  .sub{font-size:.8rem;color:var(--muted);margin:0}
+  .steps{background:var(--surface);border:1px solid var(--hairline);border-radius:12px;padding:.7rem .85rem;margin:.9rem 0;font-size:.82rem;color:var(--muted)}
+  .steps b{color:var(--ink)}
+  h2{font-size:.82rem;color:var(--green-deep);margin:1.1rem 0 .45rem;font-weight:800;letter-spacing:.02em}
+  .seg{display:grid;gap:.45rem}
+  .seg.c3{grid-template-columns:repeat(3,1fr)}
+  .seg button{border:1.5px solid var(--hairline);background:var(--surface);color:var(--ink);border-radius:12px;padding:.75rem .3rem;font-size:.95rem;font-weight:800;cursor:pointer;line-height:1.25;-webkit-tap-highlight-color:transparent}
+  .seg button small{display:block;font-size:.7rem;font-weight:600;color:var(--muted);margin-top:.15rem}
+  .seg button.on{border-color:var(--green);background:var(--green);color:#fff}
+  .seg button.on small{color:#E4EFE8}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:.7rem;margin:.45rem 0;font-size:.88rem}
+  .row label{color:var(--muted)}
+  input[type=text],input[type=number]{width:7.5rem;background:var(--surface);border:1px solid var(--hairline);color:var(--ink);border-radius:8px;padding:.45rem .5rem;font-size:.95rem}
+  input[type=range]{width:9rem}
+  .card{background:var(--surface);border:1px solid var(--hairline);border-radius:14px;padding:.9rem 1rem;margin:.8rem 0;box-shadow:var(--shadow)}
+  details summary{cursor:pointer;font-weight:700;font-size:.85rem;color:var(--green-deep);padding:.2rem 0}
+  .big{display:block;width:100%;border:none;border-radius:16px;padding:1.15rem;font-size:1.2rem;font-weight:800;background:var(--green);color:#fff;cursor:pointer;box-shadow:var(--shadow);margin:.4rem 0;-webkit-tap-highlight-color:transparent}
+  .big.stop{background:var(--red)}
+  .big[disabled]{opacity:.45}
+  .btn{border:1px solid var(--hairline);background:var(--surface);color:var(--ink);border-radius:10px;padding:.65rem .8rem;font-size:.9rem;font-weight:700;cursor:pointer;flex:1}
+  .btns{display:flex;gap:.5rem;margin-top:.6rem}
+  .status{text-align:center;font-size:.9rem;color:var(--muted);min-height:1.4em;margin:.35rem 0}
+  .status.live{color:var(--green-deep);font-weight:800}
+  .count{text-align:center;font-size:3.2rem;font-weight:800;color:var(--green);margin:.2rem 0;min-height:1em;font-variant-numeric:tabular-nums}
+  .meter{height:12px;background:var(--surface-2);border-radius:6px;overflow:hidden;margin:.4rem 0}
+  .meter i{display:block;height:100%;width:0;background:var(--green);transition:width .06s}
+  .meter.hot i{background:var(--red)}
+  .msg{border-radius:10px;padding:.6rem .75rem;font-size:.84rem;margin:.6rem 0;line-height:1.5}
+  .msg.ok{background:var(--green-soft);color:var(--green-deep)}
+  .msg.warn{background:var(--amber-soft);color:var(--amber)}
+  .msg.bad{background:var(--red-soft);color:var(--red)}
+  .kv{display:grid;grid-template-columns:1fr 1fr;gap:.4rem;margin:.5rem 0}
+  .kv div{background:var(--surface-2);border-radius:9px;padding:.5rem .6rem}
+  .kv b{display:block;font-size:1.05rem}
+  .kv span{font-size:.72rem;color:var(--faint)}
+  table{width:100%;border-collapse:collapse;font-size:.76rem;margin-top:.5rem}
+  th,td{padding:.35rem .25rem;border-bottom:1px solid var(--hairline);text-align:center}
+  th{color:var(--green-deep);font-size:.7rem}
+  .note{font-size:.74rem;color:var(--faint);line-height:1.5}
+  .hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="k">과학과제연구 · 소리로 공간 읽기</p>
+    <h1>반향음 3폰 녹음</h1>
+    <p class="sub">폰 3대가 함께 쓰는 녹음 앱 · 정적 측정 단계 · v<span id="ver"></span></p>
+  </header>
+
+  <div class="steps">
+    <b>진행 순서</b> ① 왼쪽·오른쪽 폰 <b>녹음 시작</b> → ② 가운데 폰 <b>발사 시작</b> → ③ 발사가 끝나면 왼쪽·오른쪽 폰 <b>정지</b> → ④ 세 폰 모두 <b>CSV 저장</b>(원본 보관용으로 WAV도) → ⑤ <b>세션 기록지</b>에 한 줄 적기<br>
+    처음 한 번은 <b>배경</b>(물체 없이) → <b>보정</b>(판자를 정면 1 m) → 그다음 <b>측정</b> 순서로 합니다.
+  </div>
+
+  <h2>1. 이 폰의 역할</h2>
+  <div class="seg c3" id="roleSeg">
+    <button data-v="L">왼쪽<small>L · 녹음</small></button>
+    <button data-v="C">가운데<small>C · 발사+녹음</small></button>
+    <button data-v="R">오른쪽<small>R · 녹음</small></button>
+  </div>
+
+  <h2>2. 세션</h2>
+  <div class="card">
+    <div class="row"><label for="sid">세션 이름 (세 폰 모두 같게)</label><input type="text" id="sid" autocomplete="off"></div>
+    <div class="seg c3" id="kindSeg" style="margin-top:.5rem">
+      <button data-v="배경">배경<small>물체 없이</small></button>
+      <button data-v="보정">보정<small>판자 정면 1 m</small></button>
+      <button data-v="측정">측정<small>장애물 배치</small></button>
+    </div>
+    <details style="margin-top:.6rem">
+      <summary>측정 설정 (세 폰 모두 같아야 함)</summary>
+      <div class="row"><label for="nClicks">클릭 횟수</label><input type="number" id="nClicks" min="1" max="30" value="10"></div>
+      <div class="row"><label for="interval">클릭 간격 (초)</label><input type="number" id="interval" min="0.4" max="3" step="0.1" value="1.0"></div>
+      <div class="row cOnly"><label for="vol">클릭 음량</label><input type="range" id="vol" min="0.1" max="1" step="0.05" value="0.6"></div>
+      <div class="row cOnly"><label for="cRec">발사하면서 녹음도 하기</label><input type="checkbox" id="cRec" checked></div>
+      <div class="row lrOnly"><label for="maxSec">최대 녹음 시간 (초)</label><input type="number" id="maxSec" min="10" max="120" value="40"></div>
+      <p class="note">가운데 폰 소리가 아래 스피커가 아닌 위쪽 통화 스피커로 나오면, 소리가 나오는 위치를 세션 기록지의 발신점(S_x, S_y) 좌표로 적어 주세요. 녹음과 발사를 함께 할 수 없는 폰이면 '발사하면서 녹음' 체크를 끄세요(좌우 2대로도 위치 계산 가능).</p>
+    </details>
+  </div>
+
+  <h2>3. 녹음</h2>
+  <div class="card">
+    <div class="count" id="count"></div>
+    <div class="meter" id="meter"><i></i></div>
+    <p class="status" id="status">역할을 고른 뒤 시작하세요.</p>
+    <button class="big" id="mainBtn">녹음 시작</button>
+    <button class="big stop hide" id="stopBtn">정지</button>
+    <div class="btns"><button class="btn" id="checkBtn">마이크 점검 (가림 테스트)</button></div>
+    <p class="note hide" id="checkNote"></p>
+  </div>
+
+  <div id="resultBox" class="hide">
+    <h2>4. 분석 결과</h2>
+    <div class="card">
+      <div id="resMsg"></div>
+      <div class="kv" id="resKv"></div>
+      <div class="btns"><button class="btn" id="csvBtn">CSV 저장</button><button class="btn" id="wavBtn">WAV 저장</button></div>
+      <details style="margin-top:.6rem"><summary>클릭별 자세히</summary><table id="resTable"></table></details>
+    </div>
+  </div>
+
+  <p class="note">연구·학습용 도구입니다. 실제 보행 안전에 쓰지 마세요. 클릭음은 짧고 작게, 녹음에 다른 사람의 대화가 담기지 않게 해 주세요. 데이터는 이 폰 안에서만 처리되며, 배경 기록은 이 브라우저에 저장됩니다.</p>
+</div>
+
+<script>
+/* EchoCore — 반향음 3폰 측정 공용 분석 코드 (녹음 앱·분석 앱 공통)
+ * 화면(DOM)과 무관한 순수 계산만 담는다. 브라우저와 Node 양쪽에서 동작.
+ * 버전: 1.0  (2단계 = 정적 측정)
+ */
+var EchoCore = (function () {
+  'use strict';
+
+  var VERSION = '1.0';
+
+  // ---------- 기본 설정 ----------
+  var DEF = {
+    f0: 1000, f1: 8000, chirpDur: 0.005, splitHz: 4500, // 클릭 = 1→8 kHz 처프 5 ms, 시작신호 = 8→1 kHz
+    firstOffset: 1.0,   // 시작신호 → 첫 클릭 (초)
+    nClicks: 10, interval: 1.0,
+    preMs: 2, postMs: 45, guardMs: 1.5,
+    minGapS: 0.3, assignTolS: 0.06, eventHalfMs: 12,
+    K: 3, minSepMs: 0.4, absThr: 0.0005
+  };
+  function opts(p) { var o = {}, k; for (k in DEF) o[k] = DEF[k]; if (p) for (k in p) if (p[k] !== undefined && p[k] !== null && p[k] !== '') o[k] = p[k]; return o; }
+
+  // ---------- 처프 템플릿 (I=sin, Q=cos, Hann 창) ----------
+  function buildChirp(sr, dur, fa, fb, lo, hi) {
+    var n = Math.round(sr * dur), I = new Float32Array(n), Q = new Float32Array(n);
+    var k = (fb - fa) / dur, iA = 0, iB = n, i;
+    if (lo !== undefined) {
+      iA = -1; iB = -1;
+      var a = Math.min(lo, hi), b = Math.max(lo, hi);
+      for (i = 0; i < n; i++) { var f = fa + k * (i / sr); if (f >= a && f < b) { if (iA < 0) iA = i; iB = i + 1; } }
+      if (iA < 0) { iA = 0; iB = 0; }
+    }
+    var m = iB - iA;
+    for (i = 0; i < n; i++) {
+      var t = i / sr, ph = 2 * Math.PI * (fa * t + 0.5 * k * t * t), w;
+      if (lo === undefined) w = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (n - 1));
+      else w = (i >= iA && i < iB && m > 1) ? 0.5 - 0.5 * Math.cos(2 * Math.PI * (i - iA) / (m - 1)) : 0;
+      I[i] = Math.sin(ph) * w; Q[i] = Math.cos(ph) * w;
+    }
+    return { I: I, Q: Q, n: n };
+  }
+  var tplCache = {};
+  function templates(sr, p) {
+    p = opts(p);
+    var key = [sr, p.f0, p.f1, p.chirpDur, p.splitHz].join('|');
+    if (tplCache[key]) return tplCache[key];
+    var T = {
+      n: Math.round(sr * p.chirpDur),
+      up: buildChirp(sr, p.chirpDur, p.f0, p.f1),
+      down: buildChirp(sr, p.chirpDur, p.f1, p.f0),
+      low: buildChirp(sr, p.chirpDur, p.f0, p.f1, p.f0, p.splitHz),
+      high: buildChirp(sr, p.chirpDur, p.f0, p.f1, p.splitHz, p.f1)
+    };
+    tplCache[key] = T;
+    return T;
+  }
+
+  // ---------- 정합 필터(교차상관) ----------
+  function mfIQ(x, T, from, to) {
+    from = Math.max(0, Math.floor(from)); to = Math.min(x.length - T.n, Math.ceil(to));
+    var L = Math.max(0, to - from), I = new Float32Array(L), Q = new Float32Array(L), TI = T.I, TQ = T.Q, n = T.n;
+    for (var k = 0; k < L; k++) {
+      var s1 = 0, s2 = 0, o = from + k;
+      for (var i = 0; i < n; i++) { var v = x[o + i]; s1 += v * TI[i]; s2 += v * TQ[i]; }
+      I[k] = s1; Q[k] = s2;
+    }
+    return { I: I, Q: Q, from: from };
+  }
+  function envOf(I, Q) { var e = new Float32Array(I.length); for (var i = 0; i < I.length; i++) e[i] = Math.sqrt(I[i] * I[i] + Q[i] * Q[i]); return e; }
+  function parab(e, i) {
+    if (i <= 0 || i >= e.length - 1) return { d: 0, v: e[i] };
+    var a = e[i - 1], b = e[i], c = e[i + 1], den = a - 2 * b + c;
+    if (den === 0) return { d: 0, v: b };
+    var d = 0.5 * (a - c) / den; if (d > 0.5) d = 0.5; if (d < -0.5) d = -0.5;
+    return { d: d, v: b - 0.25 * (a - c) * d };
+  }
+  function cr(a, i, f) { // Catmull-Rom 보간
+    var p0 = a[i - 1], p1 = a[i], p2 = a[i + 1], p3 = a[i + 2];
+    return 0.5 * (2 * p1 + (-p0 + p2) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f + (-p0 + 3 * p1 - 3 * p2 + p3) * f * f * f);
+  }
+  function fwhm(e, i) {
+    var h = e[i] / 2, l = i, r = i;
+    while (l > 0 && e[l] > h) l--;
+    while (r < e.length - 1 && e[r] > h) r++;
+    var lf = (e[l + 1] !== e[l]) ? l + (h - e[l]) / (e[l + 1] - e[l]) : l;
+    var rf = (e[r - 1] !== e[r]) ? r - (h - e[r]) / (e[r - 1] - e[r]) : r;
+    return Math.max(0, rf - lf);
+  }
+
+  // ---------- 사건(큰 소리) 검출 ----------
+  function frameEnergy(x, sr) {
+    var hop = Math.max(1, Math.round(sr * 0.001)), win = Math.max(hop, Math.round(sr * 0.002));
+    var nF = Math.max(0, Math.floor((x.length - win) / hop) + 1), e = new Float32Array(nF);
+    for (var f = 0; f < nF; f++) { var s = 0, o = f * hop; for (var i = 0; i < win; i++) { var v = x[o + i]; s += v * v; } e[f] = s / win; }
+    var sorted = Array.prototype.slice.call(e).sort(function (a, b) { return a - b; });
+    return { e: e, hop: hop, win: win, noise: sorted.length ? Math.max(sorted[Math.floor(sorted.length / 2)], 1e-14) : 1e-14, max: sorted.length ? sorted[sorted.length - 1] : 0 };
+  }
+  function detectEvents(fe, sr, p) {
+    var e = fe.e, thr = Math.max(fe.noise * 30, fe.max * 0.005), cand = [], f;
+    for (f = 1; f < e.length - 1; f++) if (e[f] > thr && e[f] >= e[f - 1] && e[f] > e[f + 1]) cand.push(f);
+    cand.sort(function (a, b) { return e[b] - e[a]; });
+    var gap = Math.round(p.minGapS * sr / fe.hop), acc = [];
+    for (var c = 0; c < cand.length; c++) {
+      var ok = true;
+      for (var j = 0; j < acc.length; j++) if (Math.abs(acc[j] - cand[c]) <= gap) { ok = false; break; }
+      if (ok) acc.push(cand[c]);
+    }
+    acc.sort(function (a, b) { return a - b; });
+    return acc.map(function (fr) { return { sample: fr * fe.hop + Math.floor(fe.win / 2), energy: e[fr] }; });
+  }
+  function refineEvent(x, sr, ev, T, p) {
+    var half = Math.round(p.eventHalfMs * sr / 1000);
+    var from = ev.sample - half - T.n, to = ev.sample + half;
+    var U = mfIQ(x, T.up, from, to), D = mfIQ(x, T.down, from, to);
+    if (!U.I.length) return null;
+    var eu = envOf(U.I, U.Q), ed = envOf(D.I, D.Q), bu = 0, bui = 0, bd = 0, bdi = 0, i;
+    for (i = 0; i < eu.length; i++) { if (eu[i] > bu) { bu = eu[i]; bui = i; } if (ed[i] > bd) { bd = ed[i]; bdi = i; } }
+    var type = bd > bu * 1.5 ? 'start' : (bu > bd * 1.5 ? 'click' : 'unknown');
+    var e = type === 'start' ? ed : eu, bi = type === 'start' ? bdi : bui, pr = parab(e, bi);
+    return { type: type, pos: U.from + bi + pr.d, amp: pr.v, energy: ev.energy };
+  }
+  function assignClicks(evs, sr, p) {
+    var best = null, N = p.nClicks;
+    evs.forEach(function (s) {
+      if (s.type !== 'start') return;
+      var slots = [], cnt = 0, k;
+      for (k = 0; k < N; k++) slots.push(null);
+      evs.forEach(function (ev) {
+        if (ev.type !== 'click') return;
+        var t = (ev.pos - s.pos) / sr - p.firstOffset, kk = Math.round(t / p.interval);
+        if (kk >= 0 && kk < N && Math.abs(t - kk * p.interval) <= p.assignTolS) {
+          if (!slots[kk]) { cnt++; slots[kk] = ev; } else if (ev.amp > slots[kk].amp) slots[kk] = ev;
+        }
+      });
+      if (!best || cnt > best.cnt) best = { start: s, slots: slots, cnt: cnt };
+    });
+    return best;
+  }
+
+  // ---------- 직접음 기준 정렬 구간 ----------
+  function alignedIQ(x, sr, T, directPos, p) {
+    var preIdx = Math.round(p.preMs * sr / 1000), len = preIdx + Math.round(p.postMs * sr / 1000);
+    var kStart = directPos - preIdx;
+    var R = mfIQ(x, T, Math.floor(kStart) - 2, Math.ceil(kStart + len) + 3);
+    var I = new Float32Array(len), Q = new Float32Array(len);
+    for (var g = 0; g < len; g++) {
+      var j = kStart + g - R.from, j0 = Math.floor(j), f = j - j0;
+      if (j0 >= 1 && j0 + 2 < R.I.length) { I[g] = cr(R.I, j0, f); Q[g] = cr(R.Q, j0, f); }
+    }
+    return { I: I, Q: Q, preIdx: preIdx, len: len };
+  }
+  function normSeg(seg, sr) { // 세기 영점: 직접음 크기로 나눔
+    var e = envOf(seg.I, seg.Q), w = Math.max(1, Math.round(0.0003 * sr)), m = 0;
+    for (var i = seg.preIdx - w; i <= seg.preIdx + w; i++) if (i >= 0 && i < e.length && e[i] > m) m = e[i];
+    m = m || 1e-12;
+    for (i = 0; i < seg.len; i++) { seg.I[i] /= m; seg.Q[i] /= m; }
+    seg.directAmp = m;
+    return seg;
+  }
+  function subSeg(seg, bgSeg) {
+    var I = new Float32Array(seg.len), Q = new Float32Array(seg.len);
+    for (var i = 0; i < seg.len; i++) { I[i] = seg.I[i] - (bgSeg ? bgSeg.I[i] : 0); Q[i] = seg.Q[i] - (bgSeg ? bgSeg.Q[i] : 0); }
+    return { I: I, Q: Q };
+  }
+
+  // ---------- 메아리 봉우리 찾기 ----------
+  function pickPeaks(env, sr, preIdx, p) {
+    var guard = preIdx + Math.round(p.guardMs * sr / 1000), tail = [], i;
+    for (i = guard; i < env.length; i++) tail.push(env[i]);
+    tail.sort(function (a, b) { return a - b; });
+    var med = tail.length ? tail[Math.floor(tail.length / 2)] : 0, thr = Math.max(med * 3, p.absThr), pk = [];
+    for (i = guard + 1; i < env.length - 1; i++) if (env[i] > thr && env[i] >= env[i - 1] && env[i] > env[i + 1]) pk.push(i);
+    var count = pk.length;
+    pk.sort(function (a, b) { return env[b] - env[a]; });
+    var sep = Math.round(p.minSepMs * sr / 1000), acc = [];
+    for (i = 0; i < pk.length && acc.length < p.K; i++) {
+      var ok = true;
+      for (var j = 0; j < acc.length; j++) if (Math.abs(acc[j] - pk[i]) <= sep) { ok = false; break; }
+      if (ok) acc.push(pk[i]);
+    }
+    return {
+      noise: med, count: count,
+      peaks: acc.map(function (q) {
+        var pr = parab(env, q);
+        return { idx: q + pr.d, amp: pr.v, delayMs: (q + pr.d - preIdx) * 1000 / sr, widthMs: fwhm(env, q) * 1000 / sr, snrDb: 20 * Math.log10(pr.v / (med + 1e-9)) };
+      })
+    };
+  }
+  function bandAmp(env, idx, sr) {
+    var w = Math.max(1, Math.round(0.00025 * sr)), m = 0, c = Math.round(idx);
+    for (var i = c - w; i <= c + w; i++) if (i >= 0 && i < env.length && env[i] > m) m = env[i];
+    return m;
+  }
+
+  // ---------- 잔향 시간 ----------
+  function estimateRT(x, a, b, sr) {
+    a = Math.max(0, a); b = Math.min(x.length, b);
+    if (b - a < sr * 0.05) return NaN;
+    var n = b - a, sch = new Float64Array(n), acc = 0, i;
+    for (i = n - 1; i >= 0; i--) { var v = x[a + i]; acc += v * v; sch[i] = acc; }
+    if (sch[0] <= 0) return NaN;
+    var i5 = -1, i25 = -1;
+    for (i = 0; i < n; i++) {
+      var db = 10 * Math.log10(sch[i] / sch[0] + 1e-15);
+      if (i5 < 0 && db <= -5) i5 = i;
+      if (i25 < 0 && db <= -25) { i25 = i; break; }
+    }
+    if (i5 < 0 || i25 < 0 || i25 <= i5) return NaN;
+    var slope = (-20) / ((i25 - i5) / sr);
+    return -60 / slope;
+  }
+
+  // ---------- 녹음 한 개 분석 ----------
+  function analyzeRecording(x, sr, params, bg) {
+    var p = opts(params), T = templates(sr, p), fe = frameEnergy(x, sr);
+    var evs = detectEvents(fe, sr, p).map(function (ev) { return refineEvent(x, sr, ev, T, p); }).filter(Boolean);
+    var asg = assignClicks(evs, sr, p);
+    var out = { version: VERSION, sr: sr, samples: x.length, events: evs.length, startFound: !!asg, nFound: asg ? asg.cnt : 0, nExpected: p.nClicks, clicks: [], segs: [], bgUsed: false };
+    if (!asg) { out.message = '시작 신호를 찾지 못했습니다. 가운데 폰의 발사가 녹음 안에 들어갔는지 확인하세요.'; return out; }
+    out.startMs = asg.start.pos * 1000 / sr;
+    var bgOK = !!(bg && bg.sr === sr && bg.len === Math.round(p.preMs * sr / 1000) + Math.round(p.postMs * sr / 1000));
+    out.bgUsed = bgOK;
+    for (var k = 0; k < p.nClicks; k++) {
+      var ev = asg.slots[k];
+      if (!ev) { out.clicks.push({ n: k + 1, found: false, quality: '누락', echoes: [] }); continue; }
+      var full = normSeg(alignedIQ(x, sr, T.up, ev.pos, p), sr);
+      var low = normSeg(alignedIQ(x, sr, T.low, ev.pos, p), sr);
+      var high = normSeg(alignedIQ(x, sr, T.high, ev.pos, p), sr);
+      out.segs.push({ full: full, low: low, high: high });
+      var rf = subSeg(full, bgOK ? bg.full : null), rl = subSeg(low, bgOK ? bg.low : null), rh = subSeg(high, bgOK ? bg.high : null);
+      var env = envOf(rf.I, rf.Q), envL = envOf(rl.I, rl.Q), envH = envOf(rh.I, rh.Q);
+      var pk = pickPeaks(env, sr, full.preIdx, p);
+      var echoes = pk.peaks.map(function (e) {
+        var al = bandAmp(envL, e.idx, sr), ah = bandAmp(envH, e.idx, sr);
+        return { delayMs: e.delayMs, amp: e.amp, widthMs: e.widthMs, snrDb: e.snrDb, timbre: al > 1e-9 ? ah / al : NaN };
+      });
+      var d0 = Math.round(ev.pos), sat = false;
+      for (var i = d0; i < Math.min(x.length, d0 + T.n); i++) if (Math.abs(x[i]) >= 0.98) { sat = true; break; }
+      var snr = 10 * Math.log10(ev.energy / fe.noise);
+      var rt = estimateRT(x, d0, d0 + Math.round(0.9 * p.interval * sr), sr);
+      out.clicks.push({
+        n: k + 1, found: true, directMs: ev.pos * 1000 / sr, directSnrDb: snr, sat: sat, count: pk.count,
+        echoes: echoes, rt: rt,
+        quality: sat ? '포화' : (snr < 15 ? '약함' : (echoes.length ? 'OK' : '메아리없음'))
+      });
+    }
+    return out;
+  }
+
+  // ---------- 배경(빈 공간) 영점 ----------
+  function buildBackground(res, role) {
+    var segs = res.segs || [];
+    if (!segs.length) return null;
+    function avg(key) {
+      var len = segs[0][key].len, I = new Float32Array(len), Q = new Float32Array(len);
+      segs.forEach(function (s) { for (var i = 0; i < len; i++) { I[i] += s[key].I[i] / segs.length; Q[i] += s[key].Q[i] / segs.length; } });
+      return { I: I, Q: Q };
+    }
+    return { role: role || '', sr: res.sr, len: segs[0].full.len, preIdx: segs[0].full.preIdx, nClicks: segs.length, made: new Date().toISOString(), full: avg('full'), low: avg('low'), high: avg('high') };
+  }
+  function bgToJSON(bg) {
+    function arr(a) { return Array.prototype.map.call(a, function (v) { return Math.round(v * 1e6) / 1e6; }); }
+    return JSON.stringify({ role: bg.role, sr: bg.sr, len: bg.len, preIdx: bg.preIdx, nClicks: bg.nClicks, made: bg.made,
+      full: { I: arr(bg.full.I), Q: arr(bg.full.Q) }, low: { I: arr(bg.low.I), Q: arr(bg.low.Q) }, high: { I: arr(bg.high.I), Q: arr(bg.high.Q) } });
+  }
+  function bgFromJSON(s) {
+    var o = typeof s === 'string' ? JSON.parse(s) : s;
+    ['full', 'low', 'high'].forEach(function (k) { o[k].I = Float32Array.from(o[k].I); o[k].Q = Float32Array.from(o[k].Q); });
+    return o;
+  }
+
+  // ---------- 폰 CSV ----------
+  var PHONE_COLS = ['세션', '종류', '역할', '클릭', '샘플레이트', '배경적용', '분석버전', '직접음_ms', '직접음_SNR_dB', '포화', '메아리수'];
+  [1, 2, 3].forEach(function (j) { PHONE_COLS.push('메아리' + j + '_지연_ms', '메아리' + j + '_세기', '메아리' + j + '_폭_ms', '메아리' + j + '_SNR_dB', '메아리' + j + '_음색비'); });
+  PHONE_COLS.push('잔향_s', '품질');
+  function fmt(v, d) { return (v === undefined || v === null || isNaN(v)) ? '' : (+v).toFixed(d); }
+  function phoneRows(res, meta) {
+    return res.clicks.map(function (c) {
+      var r = { '세션': meta.session, '종류': meta.kind, '역할': meta.role, '클릭': c.n, '샘플레이트': res.sr, '배경적용': res.bgUsed ? 'Y' : 'N', '분석버전': VERSION,
+        '직접음_ms': fmt(c.directMs, 3), '직접음_SNR_dB': fmt(c.directSnrDb, 1), '포화': c.found ? (c.sat ? 1 : 0) : '', '메아리수': c.found ? c.count : '' };
+      for (var j = 0; j < 3; j++) {
+        var e = c.echoes[j] || {};
+        r['메아리' + (j + 1) + '_지연_ms'] = fmt(e.delayMs, 4); r['메아리' + (j + 1) + '_세기'] = fmt(e.amp, 6);
+        r['메아리' + (j + 1) + '_폭_ms'] = fmt(e.widthMs, 4); r['메아리' + (j + 1) + '_SNR_dB'] = fmt(e.snrDb, 1);
+        r['메아리' + (j + 1) + '_음색비'] = fmt(e.timbre, 4);
+      }
+      r['잔향_s'] = fmt(c.rt, 3); r['품질'] = c.quality;
+      return r;
+    });
+  }
+  function csvEsc(v) { v = (v === undefined || v === null) ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  function toCSV(cols, rows) { return cols.join(',') + '\n' + rows.map(function (r) { return cols.map(function (c) { return csvEsc(r[c]); }).join(','); }).join('\n') + '\n'; }
+  function parseCSV(text) {
+    text = String(text).replace(/^﻿/, '');
+    var rows = [], row = [], cell = '', q = false, i, ch;
+    for (i = 0; i < text.length; i++) {
+      ch = text[i];
+      if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+      else if (ch === '"') q = true;
+      else if (ch === ',') { row.push(cell); cell = ''; }
+      else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cell); cell = ''; if (row.length > 1 || row[0] !== '') rows.push(row); row = []; }
+      else cell += ch;
+    }
+    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+    if (!rows.length) return { cols: [], rows: [] };
+    var cols = rows[0];
+    return { cols: cols, rows: rows.slice(1).map(function (r) { var o = {}; cols.forEach(function (c, j) { o[c] = r[j] === undefined ? '' : r[j]; }); return o; }) };
+  }
+  function num(v) { if (v === '' || v === undefined || v === null) return NaN; var n = +v; return isNaN(n) ? NaN : n; }
+  // 폰 CSV → 분석용 객체
+  function phoneFromRows(rows) {
+    if (!rows.length) return null;
+    var f = rows[0];
+    return {
+      session: f['세션'], kind: f['종류'], role: f['역할'], sr: num(f['샘플레이트']), bgUsed: f['배경적용'] === 'Y',
+      clicks: rows.map(function (r) {
+        var ech = [];
+        for (var j = 1; j <= 3; j++) {
+          var d = num(r['메아리' + j + '_지연_ms']);
+          if (!isNaN(d)) ech.push({ delayMs: d, amp: num(r['메아리' + j + '_세기']), widthMs: num(r['메아리' + j + '_폭_ms']), snrDb: num(r['메아리' + j + '_SNR_dB']), timbre: num(r['메아리' + j + '_음색비']) });
+        }
+        return { n: num(r['클릭']), found: r['품질'] !== '누락', echoes: ech, count: num(r['메아리수']), rt: num(r['잔향_s']), directSnrDb: num(r['직접음_SNR_dB']), sat: r['포화'] === '1', quality: r['품질'] };
+      })
+    };
+  }
+
+  // ---------- WAV ----------
+  function encodeWAV(x, sr) {
+    var n = x.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    function s(o, t) { for (var i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); }
+    s(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); s(8, 'WAVE'); s(12, 'fmt '); v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true);
+    v.setUint16(32, 2, true); v.setUint16(34, 16, true); s(36, 'data'); v.setUint32(40, n * 2, true);
+    for (var i = 0; i < n; i++) { var c = Math.max(-1, Math.min(1, x[i])); v.setInt16(44 + i * 2, c < 0 ? c * 0x8000 : c * 0x7FFF, true); }
+    return buf;
+  }
+  function decodeWAV(buf) {
+    var v = new DataView(buf);
+    function s(o) { return String.fromCharCode(v.getUint8(o), v.getUint8(o + 1), v.getUint8(o + 2), v.getUint8(o + 3)); }
+    if (buf.byteLength < 12 || s(0) !== 'RIFF' || s(8) !== 'WAVE') return null;
+    var o = 12, fmtC = null, data = null;
+    while (o + 8 <= buf.byteLength) {
+      var id = s(o), sz = v.getUint32(o + 4, true);
+      if (id === 'fmt ') fmtC = { format: v.getUint16(o + 8, true), ch: v.getUint16(o + 10, true), sr: v.getUint32(o + 12, true), bits: v.getUint16(o + 22, true) };
+      else if (id === 'data') data = { off: o + 8, size: Math.min(sz, buf.byteLength - o - 8) };
+      o += 8 + sz + (sz % 2);
+    }
+    if (!fmtC || !data) return null;
+    var bps = fmtC.bits / 8, frames = Math.floor(data.size / (bps * fmtC.ch)), x = new Float32Array(frames);
+    for (var i = 0; i < frames; i++) {
+      var p = data.off + i * bps * fmtC.ch;
+      if (fmtC.format === 3 && fmtC.bits === 32) x[i] = v.getFloat32(p, true);
+      else if (fmtC.bits === 16) x[i] = v.getInt16(p, true) / 32768;
+      else if (fmtC.bits === 24) { var b = v.getUint8(p) | (v.getUint8(p + 1) << 8) | (v.getInt8(p + 2) << 16); x[i] = b / 8388608; }
+      else if (fmtC.bits === 32) x[i] = v.getInt32(p, true) / 2147483648;
+      else return null;
+    }
+    return { sr: fmtC.sr, data: x };
+  }
+
+  // ---------- 기하: 위치 계산 ----------
+  function soundSpeed(tempC) { return 331.3 + 0.606 * (isNaN(tempC) ? 20 : tempC); }
+  function dist(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1]); }
+  // meas: [{M:[x,y], m:경로합(m)}], S: 발신점
+  function solvePosition(meas, S, init) {
+    var P = [init[0], Math.abs(init[1]) || 0.5], it, rms;
+    for (it = 0; it < 40; it++) {
+      var a = 1e-9, b = 0, d = 1e-9, gx = 0, gy = 0;
+      meas.forEach(function (q) {
+        var dS = dist(P, S) || 1e-9, dM = dist(P, q.M) || 1e-9, r = dS + dM - q.m;
+        var jx = (P[0] - S[0]) / dS + (P[0] - q.M[0]) / dM, jy = (P[1] - S[1]) / dS + (P[1] - q.M[1]) / dM;
+        a += jx * jx; b += jx * jy; d += jy * jy; gx += jx * r; gy += jy * r;
+      });
+      var det = a * d - b * b; if (Math.abs(det) < 1e-15) break;
+      var dx = (d * gx - b * gy) / det, dy = (-b * gx + a * gy) / det;
+      var stepMax = 0.5, sl = Math.hypot(dx, dy); if (sl > stepMax) { dx *= stepMax / sl; dy *= stepMax / sl; }
+      P[0] -= dx; P[1] -= dy;
+      if (P[1] < 0) P[1] = -P[1];       // 앞쪽에만 있다고 가정
+      if (Math.hypot(dx, dy) < 1e-8) break;
+    }
+    var ss = 0;
+    meas.forEach(function (q) { var r = dist(P, S) + dist(P, q.M) - q.m; ss += r * r; });
+    rms = Math.sqrt(ss / meas.length);
+    return { x: P[0], y: P[1], rms: rms };
+  }
+  function initGuess(meas, S, geom) {
+    var mC = null, mL = null, mR = null;
+    meas.forEach(function (q) { if (q.role === 'C') mC = q.m; if (q.role === 'L') mL = q.m; if (q.role === 'R') mR = q.m; });
+    var r0 = mC !== null ? mC / 2 : ((mL || 0) + (mR || 0)) / 4 + 0.1;
+    var x0 = 0;
+    if (mL !== null && mR !== null) {
+      var PL = mL - r0, PR = mR - r0, xL = geom.L[0], xR = geom.R[0];
+      if (xR !== xL) x0 = (PL * PL - PR * PR) / (2 * (xR - xL)) + (xL + xR) / 2;
+    }
+    x0 = Math.max(-r0, Math.min(r0, x0));
+    return [x0, Math.sqrt(Math.max(r0 * r0 - x0 * x0, 0.01))];
+  }
+  // 한 클릭의 위치: 역할별 메아리 후보 조합 중 기하적으로 가장 일관된 것 선택
+  // phoneClicks: {C:click?, L:click?, R:click?}, geom: {S,C,L,R} (m), c: 음속, offs: {C,L,R} (초)
+  // need3: 이 세션을 3대로 녹음했으면 true → 3대가 모두 일관될 때만 유효로 인정
+  function locateClick(phoneClicks, geom, c, offs, tolM, need3) {
+    var roles = ['C', 'L', 'R'].filter(function (r) { return phoneClicks[r] && phoneClicks[r].found && phoneClicks[r].echoes && phoneClicks[r].echoes.length; });
+    if (roles.length < 2) return { ok: false, reason: '메아리가 잡힌 폰이 2대 미만', roles: roles.join('') };
+    tolM = tolM || 0.03;
+    var S = geom.S, best = null;
+    var lists = roles.map(function (r) { return phoneClicks[r].echoes.map(function (e, i) { return { role: r, i: i, e: e }; }); });
+    function rec(depth, pick) {
+      if (depth === lists.length) {
+        var meas = pick.map(function (q) {
+          var M = geom[q.role], base = dist(S, M);
+          return { role: q.role, M: M, m: c * (q.e.delayMs / 1000 - ((offs && offs[q.role]) || 0)) + base, e: q.e, i: q.i };
+        });
+        var bad = meas.some(function (q) { return q.m <= dist(S, q.M) + 0.02; });
+        if (bad) return;
+        var sol = solvePosition(meas, S, initGuess(meas, S, geom));
+        var r = dist([sol.x, sol.y], S);
+        if (r < 0.15 || r > 8) return;
+        var ampSum = meas.reduce(function (s, q) { return s + q.e.amp; }, 0);
+        var rankSum = meas.reduce(function (s, q) { return s + q.i; }, 0);
+        var cand = { x: sol.x, y: sol.y, rms: sol.rms, meas: meas, ampSum: ampSum, rankSum: rankSum };
+        var good = cand.rms <= tolM, bestGood = best && best.rms <= tolM;
+        if (!best) best = cand;
+        else if (good && !bestGood) best = cand;
+        else if (good && bestGood) { if (rankSum < best.rankSum || (rankSum === best.rankSum && ampSum > best.ampSum)) best = cand; }
+        else if (!good && !bestGood && cand.rms < best.rms) best = cand;
+        return;
+      }
+      for (var i = 0; i < lists[depth].length; i++) { pick.push(lists[depth][i]); rec(depth + 1, pick); pick.pop(); }
+    }
+    rec(0, []);
+    if (!best) return { ok: false, reason: '기하적으로 가능한 조합 없음', roles: roles.join('') };
+    var r = dist([best.x, best.y], S), th = Math.atan2(best.x - S[0], best.y - S[1]) * 180 / Math.PI;
+    var checkable = roles.length >= 3, consistent = best.rms <= tolM;
+    var ok = consistent && (checkable || !need3);
+    var reason = !consistent ? '불일치(잔차 큼)' : (checkable ? '일관됨' : (need3 ? '한 폰이 메아리를 놓침(검증 불가)' : '2대 측정(검증 불가)'));
+    return {
+      ok: ok, checkable: checkable, roles: roles.join(''),
+      x: best.x, y: best.y, r: r, theta: th, clock: clockOf(th), rms: best.rms,
+      reason: reason,
+      used: best.meas.map(function (q) { return { role: q.role, i: q.i, e: q.e, m: q.m }; })
+    };
+  }
+  function clockOf(th) { var h = Math.round(th / 30); h = ((h % 12) + 12) % 12; return (h === 0 ? 12 : h) + '시'; }
+
+  // ---------- 기기 지연 영점(보정) ----------
+  // 판자를 알려진 위치 P에 두고 잰 세션으로 역할별 지연 오프셋(초)을 계산
+  function calibrate(phones, geom, c, P) {
+    var res = {};
+    ['C', 'L', 'R'].forEach(function (role) {
+      var ph = phones[role]; if (!ph) return;
+      var M = geom[role], exp = (dist(P, geom.S) + dist(P, M) - dist(geom.S, M)) / c, diffs = [];
+      ph.clicks.forEach(function (ck) {
+        if (!ck.found || !ck.echoes.length) return;
+        var bestE = null;
+        ck.echoes.forEach(function (e) { var d = e.delayMs / 1000 - exp; if (Math.abs(d) < 0.0015 && (!bestE || Math.abs(d) < Math.abs(bestE))) bestE = d; });
+        if (bestE !== null) diffs.push(bestE);
+      });
+      if (diffs.length) { diffs.sort(function (a, b) { return a - b; }); res[role] = { offset: diffs[Math.floor(diffs.length / 2)], n: diffs.length, expectedMs: exp * 1000 }; }
+      else res[role] = { offset: 0, n: 0, expectedMs: exp * 1000, fail: true };
+    });
+    return res;
+  }
+
+  // ---------- 세션 통합 ----------
+  // phones: {C,L,R} 각 {clicks:[...]} ; truth: {present, x, y (m), material, size, memo}
+  function analyzeSession(phones, geom, c, offs, tolM) {
+    var nMax = 0;
+    ['C', 'L', 'R'].forEach(function (r) { if (phones[r]) phones[r].clicks.forEach(function (ck) { nMax = Math.max(nMax, ck.n); }); });
+    var perClick = [], need3 = ['C', 'L', 'R'].filter(function (r) { return !!phones[r]; }).length >= 3;
+    for (var n = 1; n <= nMax; n++) {
+      var pc = {};
+      ['C', 'L', 'R'].forEach(function (r) { if (phones[r]) pc[r] = phones[r].clicks.filter(function (ck) { return ck.n === n; })[0]; });
+      var loc = locateClick(pc, geom, c, offs, tolM, need3);
+      loc.n = n; loc.phoneClicks = pc;
+      perClick.push(loc);
+    }
+    var ok = perClick.filter(function (q) { return q.ok; });
+    function mean(a) { return a.reduce(function (s, v) { return s + v; }, 0) / (a.length || 1); }
+    function sd(a) { if (a.length < 2) return 0; var m = mean(a); return Math.sqrt(a.reduce(function (s, v) { return s + (v - m) * (v - m); }, 0) / (a.length - 1)); }
+    var summary = { nClicks: nMax, nValid: ok.length };
+    if (ok.length) {
+      summary.x = mean(ok.map(function (q) { return q.x; })); summary.y = mean(ok.map(function (q) { return q.y; }));
+      summary.sdx = sd(ok.map(function (q) { return q.x; })); summary.sdy = sd(ok.map(function (q) { return q.y; }));
+      summary.r = dist([summary.x, summary.y], geom.S);
+      summary.theta = Math.atan2(summary.x - geom.S[0], summary.y - geom.S[1]) * 180 / Math.PI;
+      summary.sdTheta = sd(ok.map(function (q) { return q.theta; })); summary.sdR = sd(ok.map(function (q) { return q.r; }));
+      summary.clock = clockOf(summary.theta);
+    }
+    return { perClick: perClick, summary: summary };
+  }
+
+  // ---------- 학습용 데이터셋 행 ----------
+  var DATA_COLS = ['세션', '클릭', '물체있음', '재질', '크기', '정답_x_cm', '정답_y_cm', '정답_거리_cm', '정답_각도_deg',
+    '계산_x_cm', '계산_y_cm', '계산_거리_cm', '계산_각도_deg', '시계', '잔차_cm', '유효', '사용폰', '기온_C', '좌우간격_cm', '분석버전'];
+  ['C', 'L', 'R'].forEach(function (r) { DATA_COLS.push(r + '_지연_ms', r + '_세기', r + '_반사강도', r + '_폭_ms', r + '_음색비', r + '_SNR_dB', r + '_메아리수', r + '_잔향_s'); });
+  DATA_COLS.push('메모');
+  function datasetRows(sessionId, ses, geom, truth, tempC) {
+    var S = geom.S, P = (truth.present && !isNaN(truth.x)) ? [truth.x, truth.y] : null;
+    return ses.perClick.map(function (q) {
+      var row = { '세션': sessionId, '클릭': q.n, '물체있음': truth.present ? 1 : 0, '재질': truth.present ? (truth.material || '') : '없음', '크기': truth.present ? (truth.size || '') : '없음',
+        '정답_x_cm': P ? fmt(P[0] * 100, 1) : '', '정답_y_cm': P ? fmt(P[1] * 100, 1) : '',
+        '정답_거리_cm': P ? fmt(dist(P, S) * 100, 1) : '', '정답_각도_deg': P ? fmt(Math.atan2(P[0] - S[0], P[1] - S[1]) * 180 / Math.PI, 2) : '',
+        '유효': q.ok ? 1 : 0, '사용폰': q.roles || '', '기온_C': tempC, '좌우간격_cm': fmt(dist(geom.L, geom.R) * 100, 1), '분석버전': VERSION, '메모': truth.memo || '' };
+      if (q.x !== undefined) {
+        row['계산_x_cm'] = fmt(q.x * 100, 2); row['계산_y_cm'] = fmt(q.y * 100, 2); row['계산_거리_cm'] = fmt(q.r * 100, 2);
+        row['계산_각도_deg'] = fmt(q.theta, 2); row['시계'] = q.clock; row['잔차_cm'] = fmt(q.rms * 100, 2);
+      }
+      var Pc = q.x !== undefined ? [q.x, q.y] : null;
+      ['C', 'L', 'R'].forEach(function (r) {
+        var ck = q.phoneClicks && q.phoneClicks[r];
+        var used = q.used ? q.used.filter(function (u) { return u.role === r; })[0] : null;
+        var e = used ? used.e : (ck && ck.echoes && ck.echoes[0]) || null;
+        if (ck && ck.found) { row[r + '_SNR_dB'] = fmt(ck.directSnrDb, 1); row[r + '_메아리수'] = isNaN(ck.count) ? '' : ck.count; row[r + '_잔향_s'] = fmt(ck.rt, 3); }
+        if (e) {
+          row[r + '_지연_ms'] = fmt(e.delayMs, 4); row[r + '_세기'] = fmt(e.amp, 6); row[r + '_폭_ms'] = fmt(e.widthMs, 4); row[r + '_음색비'] = fmt(e.timbre, 4);
+          if (Pc) { var M = geom[r], base = Math.max(dist(S, M), 0.02); row[r + '_반사강도'] = fmt(e.amp * dist(Pc, S) * dist(Pc, M) / base, 6); }
+        }
+      });
+      return row;
+    });
+  }
+
+  return {
+    VERSION: VERSION, DEF: DEF, opts: opts, templates: templates, analyzeRecording: analyzeRecording,
+    buildBackground: buildBackground, bgToJSON: bgToJSON, bgFromJSON: bgFromJSON,
+    PHONE_COLS: PHONE_COLS, phoneRows: phoneRows, phoneFromRows: phoneFromRows, toCSV: toCSV, parseCSV: parseCSV,
+    encodeWAV: encodeWAV, decodeWAV: decodeWAV,
+    soundSpeed: soundSpeed, dist: dist, solvePosition: solvePosition, locateClick: locateClick, clockOf: clockOf,
+    calibrate: calibrate, analyzeSession: analyzeSession, DATA_COLS: DATA_COLS, datasetRows: datasetRows
+  };
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = EchoCore;
+
+</script>
+<script>
+"use strict";
+var $ = function (id) { return document.getElementById(id); };
+$('ver').textContent = EchoCore.VERSION;
+var ST = { role: null, kind: '측정', ctx: null, stream: null, proc: null, sink: null, capturing: false, checking: false, chunks: [], level: 0, rec: null, res: null, timer: null, srcs: [] };
+
+function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+function todayId() { var d = new Date(); return String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '-01'; }
+function bumpId(s) { var m = /^(.*?)(\d+)$/.exec(s); return m ? m[1] + String(+m[2] + 1).padStart(m[2].length, '0') : s + '-2'; }
+
+function setSeg(segId, val) { Array.prototype.forEach.call($(segId).querySelectorAll('button'), function (b) { b.classList.toggle('on', b.dataset.v === val); }); }
+function applyRole() {
+  setSeg('roleSeg', ST.role);
+  var isC = ST.role === 'C';
+  Array.prototype.forEach.call(document.querySelectorAll('.cOnly'), function (e) { e.classList.toggle('hide', !isC); });
+  Array.prototype.forEach.call(document.querySelectorAll('.lrOnly'), function (e) { e.classList.toggle('hide', isC); });
+  $('mainBtn').textContent = isC ? '발사 시작' : '녹음 시작';
+  $('status').textContent = ST.role ? (isC ? '왼쪽·오른쪽 폰이 녹음을 시작한 뒤 누르세요.' : '가운데 폰보다 먼저 녹음을 시작하세요.') : '역할을 고른 뒤 시작하세요.';
+}
+$('roleSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; ST.role = b.dataset.v; ls('echo_role', ST.role); applyRole(); });
+$('kindSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; ST.kind = b.dataset.v; setSeg('kindSeg', ST.kind); });
+['nClicks', 'interval', 'vol', 'maxSec'].forEach(function (id) { var v = ls('echo_' + id); if (v) $(id).value = v; $(id).addEventListener('change', function () { ls('echo_' + id, $(id).value); }); });
+$('sid').value = ls('echo_sid') || todayId();
+$('sid').addEventListener('change', function () { ls('echo_sid', $('sid').value.trim()); });
+ST.role = ls('echo_role'); setSeg('kindSeg', ST.kind); applyRole();
+
+function params() { return { nClicks: Math.max(1, Math.round(+$('nClicks').value || 10)), interval: Math.max(0.4, +$('interval').value || 1) }; }
+
+// ---------- 오디오 ----------
+async function ensureAudio() {
+  if (!ST.ctx) {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    ST.ctx = new AC();
+  }
+  if (ST.ctx.state === 'suspended') await ST.ctx.resume();
+  if (!ST.stream) {
+    ST.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
+    var src = ST.ctx.createMediaStreamSource(ST.stream);
+    ST.proc = ST.ctx.createScriptProcessor(4096, 1, 1);
+    ST.proc.onaudioprocess = function (e) {
+      var d = e.inputBuffer.getChannelData(0), s = 0, m = 0;
+      for (var i = 0; i < d.length; i++) { s += d[i] * d[i]; var a = Math.abs(d[i]); if (a > m) m = a; }
+      ST.level = Math.max(ST.level * 0.6, Math.sqrt(s / d.length) * 6); ST.peak = m;
+      if (ST.capturing) ST.chunks.push(new Float32Array(d));
+    };
+    ST.sink = ST.ctx.createGain(); ST.sink.gain.value = 0;
+    src.connect(ST.proc); ST.proc.connect(ST.sink); ST.sink.connect(ST.ctx.destination);
+    meterLoop();
+  }
+}
+function meterLoop() {
+  var w = Math.min(100, ST.level * 100);
+  $('meter').firstElementChild.style.width = w + '%';
+  $('meter').classList.toggle('hot', (ST.peak || 0) > 0.97);
+  ST.level *= 0.92;
+  requestAnimationFrame(meterLoop);
+}
+function concat(list) { var n = 0, o = 0; list.forEach(function (c) { n += c.length; }); var out = new Float32Array(n); list.forEach(function (c) { out.set(c, o); o += c.length; }); return out; }
+
+function scheduleEmission(t0, p) {
+  var T = EchoCore.templates(ST.ctx.sampleRate), vol = +$('vol').value || 0.6, g = ST.ctx.createGain();
+  g.gain.value = vol; g.connect(ST.ctx.destination);
+  function play(wave, at) {
+    var b = ST.ctx.createBuffer(1, wave.length, ST.ctx.sampleRate); b.copyToChannel(wave, 0);
+    var s = ST.ctx.createBufferSource(); s.buffer = b; s.connect(g); s.start(at); ST.srcs.push(s);
+  }
+  play(T.down.I, t0 + 3.0);
+  for (var k = 0; k < p.nClicks; k++) play(T.up.I, t0 + 3.0 + EchoCore.DEF.firstOffset + k * p.interval);
+}
+
+async function start() {
+  if (!ST.role) { $('status').textContent = '먼저 이 폰의 역할(왼쪽·가운데·오른쪽)을 고르세요.'; return; }
+  var sid = $('sid').value.trim(); if (!sid) { $('status').textContent = '세션 이름을 적어 주세요.'; return; }
+  ls('echo_sid', sid);
+  try { await ensureAudio(); } catch (e) { $('status').textContent = '마이크를 쓸 수 없습니다: ' + e.message + ' (https 주소로 열었는지, 마이크 권한을 허용했는지 확인)'; return; }
+  stopCheck();
+  $('resultBox').classList.add('hide');
+  var p = params(), isC = ST.role === 'C', ctx = ST.ctx, t0 = ctx.currentTime + 0.05;
+  ST.chunks = []; ST.srcs = [];
+  var recOn = !isC || $('cRec').checked;
+  ST.capturing = recOn;
+  $('mainBtn').disabled = true;
+  if (isC) {
+    scheduleEmission(t0, p);
+    var total = 3.0 + EchoCore.DEF.firstOffset + (p.nClicks - 1) * p.interval + 1.2;
+    var startWall = performance.now();
+    ST.timer = setInterval(function () {
+      var t = (performance.now() - startWall) / 1000;
+      if (t < 3) { $('count').textContent = String(Math.ceil(3 - t)); $('status').textContent = '곧 발사합니다. 주변을 조용히!'; $('status').className = 'status live'; }
+      else {
+        var k = Math.min(p.nClicks, Math.max(0, Math.floor((t - 3 - EchoCore.DEF.firstOffset) / p.interval) + 1));
+        $('count').textContent = k + '/' + p.nClicks; $('status').textContent = '발사 중 — 움직이지 마세요';
+      }
+      if (t >= total) { clearInterval(ST.timer); finish(); }
+    }, 100);
+  } else {
+    $('mainBtn').classList.add('hide'); $('stopBtn').classList.remove('hide');
+    var maxS = Math.max(10, +$('maxSec').value || 40), t1 = performance.now();
+    $('status').textContent = '녹음 중 — 가운데 폰의 발사가 끝나면 정지하세요'; $('status').className = 'status live';
+    ST.timer = setInterval(function () {
+      var t = (performance.now() - t1) / 1000;
+      $('count').textContent = t.toFixed(0) + '초';
+      if (t >= maxS) { clearInterval(ST.timer); finish(); }
+    }, 200);
+  }
+}
+function finish() {
+  clearInterval(ST.timer);
+  ST.capturing = false;
+  $('stopBtn').classList.add('hide'); $('mainBtn').classList.remove('hide'); $('mainBtn').disabled = false;
+  $('count').textContent = '';
+  if (ST.role === 'C' && !$('cRec').checked) { $('status').textContent = '발사 완료. (이 폰은 녹음하지 않음)'; $('status').className = 'status'; return; }
+  ST.rec = concat(ST.chunks); ST.chunks = [];
+  $('status').textContent = '분석 중…'; $('status').className = 'status';
+  setTimeout(analyze, 30);
+}
+$('mainBtn').addEventListener('click', start);
+$('stopBtn').addEventListener('click', finish);
+
+function analyze() {
+  var sr = ST.ctx.sampleRate, p = params(), bg = null, bgNote = '';
+  if (ST.kind !== '배경') {
+    var s = ls('echo_bg_' + ST.role + '_' + sr);
+    if (s) { try { bg = EchoCore.bgFromJSON(s); bgNote = '배경 기록(' + bg.made.slice(0, 16).replace('T', ' ') + ') 적용'; } catch (e) { bg = null; } }
+    if (!bg) bgNote = '배경 기록 없음 — 먼저 배경 세션을 하면 더 정확합니다';
+  }
+  var t0 = performance.now();
+  var res = EchoCore.analyzeRecording(ST.rec, sr, p, bg);
+  ST.res = res; ST.meta = { session: $('sid').value.trim(), kind: ST.kind, role: ST.role };
+  var msgs = [];
+  if (!res.startFound) msgs.push(['bad', res.message]);
+  else {
+    if (res.nFound < p.nClicks) msgs.push(['warn', '클릭 ' + res.nFound + '/' + p.nClicks + '개만 찾았습니다. 녹음을 가운데 폰보다 먼저 시작했는지, 주변이 조용했는지 확인하세요.']);
+    else msgs.push(['ok', '시작 신호와 클릭 ' + res.nFound + '/' + p.nClicks + '개를 모두 찾았습니다.']);
+    var sat = res.clicks.filter(function (c) { return c.sat; }).length;
+    if (sat) msgs.push(['warn', '직접음이 너무 커서 녹음이 잘렸습니다(포화 ' + sat + '회). 가운데 폰 클릭 음량을 낮추세요.']);
+    if (ST.kind === '배경') {
+      var bgN = EchoCore.buildBackground(res, ST.role);
+      if (bgN) { ls('echo_bg_' + ST.role + '_' + sr, EchoCore.bgToJSON(bgN)); msgs.push(['ok', '배경 기록을 저장했습니다. 이제 폰을 움직이지 말고 보정·측정을 하세요.']); }
+    } else msgs.push([bg ? 'ok' : 'warn', bgNote]);
+  }
+  $('resMsg').innerHTML = msgs.map(function (m) { return '<div class="msg ' + m[0] + '">' + m[1] + '</div>'; }).join('');
+  var found = res.clicks.filter(function (c) { return c.found; });
+  var e1 = found.map(function (c) { return c.echoes[0] ? c.echoes[0].delayMs : NaN; }).filter(function (v) { return !isNaN(v); });
+  var snr = found.map(function (c) { return c.directSnrDb; });
+  function med(a) { if (!a.length) return NaN; var b = a.slice().sort(function (x, y) { return x - y; }); return b[Math.floor(b.length / 2)]; }
+  $('resKv').innerHTML =
+    '<div><b>' + res.nFound + '/' + p.nClicks + '</b><span>찾은 클릭</span></div>' +
+    '<div><b>' + (isNaN(med(snr)) ? '–' : med(snr).toFixed(0) + ' dB') + '</b><span>직접음 선명도(SNR)</span></div>' +
+    '<div><b>' + (isNaN(med(e1)) ? '–' : med(e1).toFixed(2) + ' ms') + '</b><span>가장 강한 메아리 지연</span></div>' +
+    '<div><b>' + (sr / 1000).toFixed(1) + ' kHz</b><span>샘플레이트 · ' + (performance.now() - t0).toFixed(0) + ' ms 분석</span></div>';
+  var h = '<tr><th>클릭</th><th>SNR</th><th>메아리1 지연</th><th>세기</th><th>메아리 수</th><th>품질</th></tr>';
+  res.clicks.forEach(function (c) {
+    var e = c.echoes[0];
+    h += '<tr><td>' + c.n + '</td><td>' + (c.found ? c.directSnrDb.toFixed(0) : '–') + '</td><td>' + (e ? e.delayMs.toFixed(2) + ' ms' : '–') + '</td><td>' + (e ? e.amp.toFixed(3) : '–') + '</td><td>' + (c.found ? c.count : '–') + '</td><td>' + c.quality + '</td></tr>';
+  });
+  $('resTable').innerHTML = h;
+  $('resultBox').classList.remove('hide');
+  $('status').textContent = '분석 완료 — 아래에서 CSV와 WAV를 저장하세요.';
+  $('resultBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function download(blob, name) {
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+function fname(ext) { return ST.meta.session + '_' + ST.meta.kind + '_' + ST.meta.role + '.' + ext; }
+$('csvBtn').addEventListener('click', function () {
+  if (!ST.res) return;
+  var csv = EchoCore.toCSV(EchoCore.PHONE_COLS, EchoCore.phoneRows(ST.res, ST.meta));
+  download(new Blob(['﻿' + csv], { type: 'text/csv' }), fname('csv'));
+  if (ST.meta.kind === '측정') { $('sid').value = bumpId(ST.meta.session); ls('echo_sid', $('sid').value); }
+});
+$('wavBtn').addEventListener('click', function () { if (ST.rec) download(new Blob([EchoCore.encodeWAV(ST.rec, ST.ctx.sampleRate)], { type: 'audio/wav' }), fname('wav')); });
+
+// ---------- 마이크 점검 (가림 테스트) ----------
+var checkT = null;
+async function toggleCheck() {
+  if (ST.checking) { stopCheck(); return; }
+  try { await ensureAudio(); } catch (e) { $('status').textContent = '마이크를 쓸 수 없습니다: ' + e.message; return; }
+  ST.checking = true; $('checkBtn').textContent = '점검 끝내기';
+  $('checkNote').textContent = '일정한 소리(예: 다른 폰의 음악)를 틀고, 하단 왼쪽 구멍을 손가락으로 막았다 떼 보세요. 막대가 크게 줄어드는 구멍이 실제로 쓰이는 마이크입니다 — 그 구멍 위치를 좌표로 재세요.';
+  $('checkNote').classList.remove('hide');
+}
+function stopCheck() { ST.checking = false; $('checkBtn').textContent = '마이크 점검 (가림 테스트)'; $('checkNote').classList.add('hide'); }
+$('checkBtn').addEventListener('click', toggleCheck);
+</script>
+</body>
+</html>
